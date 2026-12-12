@@ -128,8 +128,8 @@
             <option value="S2">S2</option>
             <option value="S3">S3</option>
             <option value="S4">S4</option>
-            <option value="S5" selected>S5</option>
-            <option value="S6">S6</option>
+            <option value="S5">S5</option>
+            <option value="S6" selected>S6</option>
             <option value="S7">S7</option>
             <option value="S8">S8</option>
             <option value="S9">S9</option>
@@ -138,7 +138,7 @@
           </select>
         </div>
 
-        <button id="openSettingsBtn" title="バックアップ・復元" class="px-2.5 py-1.5 rounded-lg bg-stone-900 hover:bg-stone-800 text-stone-300 text-xs flex items-center gap-1.5 border border-sengoku-border transition">
+        <button id="openSettingsBtn" title="バックアップ・復元・Pulllog読込" class="px-2.5 py-1.5 rounded-lg bg-stone-900 hover:bg-stone-800 text-stone-300 text-xs flex items-center gap-1.5 border border-sengoku-border transition">
           <i class="fa-solid fa-file-arrow-up text-amber-400"></i>
           <span>データ移行/保存</span>
         </button>
@@ -284,8 +284,8 @@
                 <option value="S2">S2</option>
                 <option value="S3">S3</option>
                 <option value="S4">S4</option>
-                <option value="S5" selected>S5</option>
-                <option value="S6">S6</option>
+                <option value="S5">S5</option>
+                <option value="S6" selected>S6</option>
                 <option value="S7">S7</option>
                 <option value="S8">S8</option>
                 <option value="S9">S9</option>
@@ -611,8 +611,8 @@
                 <option value="S2">S2</option>
                 <option value="S3">S3</option>
                 <option value="S4">S4</option>
-                <option value="S5" selected>S5</option>
-                <option value="S6">S6</option>
+                <option value="S5">S5</option>
+                <option value="S6" selected>S6</option>
                 <option value="S7">S7</option>
                 <option value="S8">S8</option>
                 <option value="S9">S9</option>
@@ -724,7 +724,7 @@
     <div class="bg-sengoku-panel border border-sengoku-border w-full max-w-md rounded-2xl p-5 sm:p-6 shadow-2xl space-y-4 max-h-[90vh] overflow-y-auto text-xs">
       <div class="flex items-center justify-between pb-2 border-b border-sengoku-border">
         <h3 class="text-sm font-bold text-stone-100 flex items-center gap-2">
-          <i class="fa-solid fa-floppy-disk text-amber-400"></i> データ保存・端末間移行
+          <i class="fa-solid fa-floppy-disk text-amber-400"></i> データ保存・端末間移行・Pulllog読込
         </h3>
         <button id="closeSettingsBtn" class="text-stone-400 hover:text-white p-1 text-sm"><i class="fa-solid fa-xmark"></i></button>
       </div>
@@ -733,8 +733,28 @@
         <p class="text-stone-300 leading-relaxed text-[11px]">
           データはこの端末（ブラウザ）に安全に自動保存されます。
         </p>
-        <div class="p-2.5 rounded-lg bg-stone-950/70 border border-stone-800 text-stone-400 space-y-1">
+
+        <div class="p-2.5 rounded-lg bg-stone-950/70 border border-stone-800 text-stone-400 space-y-1.5">
           <p class="font-bold text-amber-300 flex items-center gap-1">
+            <i class="fa-solid fa-file-import"></i> Pulllogデータ（S5までの戦績）の取り込み:
+          </p>
+          <p class="text-[10px] leading-relaxed">
+            下記の「データを読込」からPulllogで書き出したJSONファイルを選択すると、過去のガチャ回数・獲得★5武将・課金額が自動的に変換されて取り込まれます！
+          </p>
+          <div class="flex items-center gap-2 pt-1">
+            <span class="text-[10px] text-stone-300 font-bold">Pulllog取込先シーズン:</span>
+            <select id="pulllogImportSeason" class="bg-stone-900 border border-stone-700 rounded px-2 py-0.5 text-[11px] text-amber-300 font-bold">
+              <option value="S5" selected>S5 (推奨)</option>
+              <option value="S4">S4</option>
+              <option value="S3">S3</option>
+              <option value="S2">S2</option>
+              <option value="S1">S1</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="p-2.5 rounded-lg bg-stone-950/70 border border-stone-800 text-stone-400 space-y-1">
+          <p class="font-bold text-sky-300 flex items-center gap-1">
             <i class="fa-solid fa-mobile-screen-button"></i> PCとiPhoneで引き継ぐ方法:
           </p>
           <ol class="list-decimal list-inside space-y-0.5 text-[10px]">
@@ -883,14 +903,14 @@
   </div>
 
   <!-- =========================================================
-       JavaScript ロジック (完全版)
+       JavaScript ロジック (Pulllog自動変換対応・完全版)
        ========================================================= -->
   <script>
-    // デフォルト武将マスター
     const DEFAULT_STAR5_MASTER = [
       { name: "織田信長", tier: "低排出" },
       { name: "明智光秀", tier: "高排出" },
       { name: "羽柴秀吉", tier: "低排出" },
+      { name: "豊臣秀吉", tier: "低排出" },
       { name: "柴田勝家", tier: "高排出" },
       { name: "徳川家康", tier: "低排出" },
       { name: "本多忠勝", tier: "高排出" },
@@ -903,11 +923,27 @@
       { name: "北条氏康", tier: "低排出" },
       { name: "伊達政宗", tier: "低排出" },
       { name: "長宗我部元親", tier: "高排出" },
+      { name: "長曽我部元親", tier: "高排出" },
       { name: "島津義弘", tier: "高排出" },
-      { name: "今川義元", tier: "高排出" }
+      { name: "島津義久", tier: "低排出" },
+      { name: "今川義元", tier: "高排出" },
+      { name: "真田昌幸", tier: "低排出" },
+      { name: "竹中半兵衛", tier: "低排出" },
+      { name: "前田利家", tier: "低排出" },
+      { name: "内藤昌豊", tier: "高排出" },
+      { name: "宇佐美定満", tier: "高排出" },
+      { name: "立花誾千代", tier: "高排出" },
+      { name: "立花道雪", tier: "低排出" },
+      { name: "柿崎景家", tier: "高排出" },
+      { name: "長野業正", tier: "高排出" },
+      { name: "龍造寺隆信", tier: "高排出" },
+      { name: "佐竹義重", tier: "高排出" },
+      { name: "松永久秀", tier: "高排出" },
+      { name: "北条綱成", tier: "高排出" },
+      { name: "本多正信", tier: "低排出" },
+      { name: "本願寺顕如", tier: "低排出" }
     ];
 
-    // アプリ状態
     let state = {
       history: [],
       billing: []
@@ -918,7 +954,6 @@
     let pieChartInstance = null;
     let customChartYMax = null;
 
-    // シミュレーター用状態
     let simState = {
       pity: 0,
       pulls: 0,
@@ -926,9 +961,6 @@
       count5: 0
     };
 
-    /* ---------------------------------------------------------
-       初期化・ストレージ処理
-       --------------------------------------------------------- */
     function loadStorageData() {
       try {
         const histRaw = localStorage.getItem("shinsen_gacha_history");
@@ -947,14 +979,12 @@
         if (masterRaw) {
           const parsedMaster = JSON.parse(masterRaw);
           if (Array.isArray(parsedMaster) && parsedMaster.length > 0) {
-            // 保存済みの武将マスターをそのまま完全維持（コード更新で絶対に上書きしない）
             star5Master = parsedMaster;
           } else {
             star5Master = [...DEFAULT_STAR5_MASTER];
             saveMasterData();
           }
         } else {
-          // 初めてアプリを開いた時のみデフォルトを設定
           star5Master = [...DEFAULT_STAR5_MASTER];
           saveMasterData();
         }
@@ -983,9 +1013,6 @@
       }
     }
 
-    /* ---------------------------------------------------------
-       登録フォーム送信処理 (handleRecordSubmit)
-       --------------------------------------------------------- */
     function handleRecordSubmit(e) {
       e.preventDefault();
 
@@ -999,7 +1026,6 @@
       const star3Count = parseInt(document.getElementById("formStar3Count").value) || 0;
       const memo = document.getElementById("formMemo").value.trim();
 
-      // ★5入力行の取得
       const star5List = [];
       const s5Rows = document.querySelectorAll(".star5-entry-row");
       let masterUpdated = false;
@@ -1013,13 +1039,12 @@
         if (!sel) return;
         const val = sel.value;
 
-        if (val === "none") return; // 排出なし
+        if (val === "none") return;
 
         let officerName = "";
         if (val === "その他") {
           officerName = custom.value.trim();
           if (officerName && !star5Master.some(m => m.name === officerName)) {
-            // 新規武将をマスターへ自動登録
             star5Master.unshift({ name: officerName, tier: tier });
             masterUpdated = true;
           }
@@ -1040,7 +1065,6 @@
         saveMasterData();
       }
 
-      // 履歴オブジェクト作成
       const record = {
         id: "rec_" + Date.now() + "_" + Math.random().toString(36).substr(2, 6),
         date: date,
@@ -1056,10 +1080,7 @@
         createdAt: Date.now()
       };
 
-      // 履歴の先頭に追加
       state.history.unshift(record);
-
-      // 日付降順ソート
       state.history.sort((a, b) => {
         const da = new Date(b.date).getTime();
         const db = new Date(a.date).getTime();
@@ -1070,7 +1091,6 @@
       saveStorageData();
       renderAll();
 
-      // トースト通知 & フォームリセット
       const s5Names = star5List.map(s => s.name).join(", ");
       const msg = star5List.length > 0 
         ? `登用を登録しました！ (★5: ${s5Names})`
@@ -1081,20 +1101,16 @@
     }
 
     function resetRecordForm() {
-      // 日付は今日を維持
       document.getElementById("formDate").value = new Date().toISOString().slice(0, 10);
       document.getElementById("formMemo").value = "";
 
-      // プリセットを「無料1回」に戻す
       setupMethodPresets();
       const firstBtn = document.querySelector("#methodPresetContainer .method-btn");
       if (firstBtn) firstBtn.click();
 
-      // ★4・★3のリセット
       document.getElementById("formStar4Count").value = "0";
       document.getElementById("formStar3Count").value = "1";
 
-      // ★5入力を1枠（★5なし）に戻す
       initStar5DefaultEntry();
     }
 
@@ -1105,9 +1121,6 @@
       addStar5EntryRow("", "高排出", false);
     }
 
-    /* ---------------------------------------------------------
-       課金フォーム送信処理 (handleBillingSubmit)
-       --------------------------------------------------------- */
     function handleBillingSubmit(e) {
       e.preventDefault();
       const date = document.getElementById("billDate").value;
@@ -1140,9 +1153,6 @@
       showToast(`¥${amount.toLocaleString()} の課金を登録しました`, "gold");
     }
 
-    /* ---------------------------------------------------------
-       天井計算ロジック
-       --------------------------------------------------------- */
     function calculatePity() {
       const sorted = [...state.history].sort((a, b) => {
         const da = new Date(a.date).getTime();
@@ -1231,9 +1241,6 @@
       document.getElementById("hogyoPityBar").style.width = hogyoPercent + "%";
     }
 
-    /* ---------------------------------------------------------
-       ダッシュボード・全体描画 (renderAll)
-       --------------------------------------------------------- */
     function renderAll() {
       const selectedSeason = document.getElementById("globalSeasonFilter").value;
 
@@ -1303,8 +1310,11 @@
       const container = document.getElementById("recentStar5Container");
       container.innerHTML = "";
 
+      const selectedSeason = document.getElementById("globalSeasonFilter").value;
+      const list = selectedSeason === "ALL" ? state.history : state.history.filter(h => h.season === selectedSeason);
+
       const star5Logs = [];
-      state.history.forEach(h => {
+      list.forEach(h => {
         if (Array.isArray(h.star5List)) {
           h.star5List.forEach(s => {
             star5Logs.push({
@@ -1323,7 +1333,7 @@
         return;
       }
 
-      star5Logs.slice(0, 8).forEach(log => {
+      star5Logs.slice(0, 10).forEach(log => {
         const badge = document.createElement("div");
         badge.className = `flex-shrink-0 px-2.5 py-1.5 rounded-lg border flex items-center gap-2 ${
           log.tier === '低排出' 
@@ -1341,9 +1351,6 @@
       });
     }
 
-    /* ---------------------------------------------------------
-       履歴テーブル描画
-       --------------------------------------------------------- */
     function renderHistoryTable() {
       const selectedSeason = document.getElementById("globalSeasonFilter").value;
       const filterGacha = document.getElementById("historyFilterGacha").value;
@@ -1525,9 +1532,6 @@
       });
     }
 
-    /* ---------------------------------------------------------
-       履歴編集モーダル
-       --------------------------------------------------------- */
     function addEditStar5Row(name = "", tier = "高排出", order = "") {
       const container = document.getElementById("editStar5Container");
       const row = document.createElement("div");
@@ -1557,7 +1561,6 @@
       const custom = row.querySelector(".edit-s5-custom");
       const tierEl = row.querySelector(".edit-s5-tier");
 
-      // 区分に応じた選択肢再生成
       function refreshOptions(selectedVal) {
         const curTier = tierEl.value;
         const filtered = star5Master.filter(m => m.tier === curTier);
@@ -1650,9 +1653,6 @@
       showToast("履歴を更新しました", "gold");
     }
 
-    /* ---------------------------------------------------------
-       課金テーブル
-       --------------------------------------------------------- */
     function renderBillingTable() {
       const tbody = document.getElementById("billingTableBody");
       const selectedSeason = document.getElementById("globalSeasonFilter").value;
@@ -1697,17 +1697,17 @@
       });
     }
 
-    /* ---------------------------------------------------------
-       武将別排出ランキング & 凸数
-       --------------------------------------------------------- */
     function renderOfficerRanking() {
       const container = document.getElementById("officerRankingList");
       container.innerHTML = "";
 
+      const selectedSeason = document.getElementById("globalSeasonFilter").value;
+      const listData = selectedSeason === "ALL" ? state.history : state.history.filter(h => h.season === selectedSeason);
+
       const counts = {};
       const tiers = {};
 
-      state.history.forEach(h => {
+      listData.forEach(h => {
         if (Array.isArray(h.star5List)) {
           h.star5List.forEach(s => {
             counts[s.name] = (counts[s.name] || 0) + 1;
@@ -1747,14 +1747,13 @@
       });
     }
 
-    /* ---------------------------------------------------------
-       Chart.js グラフ
-       --------------------------------------------------------- */
     function renderCharts() {
       const metric = document.getElementById("chartMetricSelect").value;
       const ctx = document.getElementById("analysisChart").getContext("2d");
 
-      const sorted = [...state.history].sort((a, b) => new Date(a.date) - new Date(b.date));
+      const selectedSeason = document.getElementById("globalSeasonFilter").value;
+      const listData = selectedSeason === "ALL" ? state.history : state.history.filter(h => h.season === selectedSeason);
+      const sorted = [...listData].sort((a, b) => new Date(a.date) - new Date(b.date));
 
       const labels = [];
       const dataPoints = [];
@@ -1826,10 +1825,13 @@
 
     function renderPieChart() {
       const pieCtx = document.getElementById("distributionPieChart").getContext("2d");
+      const selectedSeason = document.getElementById("globalSeasonFilter").value;
+      const listData = selectedSeason === "ALL" ? state.history : state.history.filter(h => h.season === selectedSeason);
+
       let high = 0;
       let low = 0;
 
-      state.history.forEach(h => {
+      listData.forEach(h => {
         if (Array.isArray(h.star5List)) {
           h.star5List.forEach(s => {
             if (s.tier === "高排出") high++;
@@ -1863,9 +1865,6 @@
       });
     }
 
-    /* ---------------------------------------------------------
-       ★5 排出武将 入力行
-       --------------------------------------------------------- */
     function addStar5EntryRow(initialName = "", initialTier = "高排出", canDelete = true, initialOrder = "") {
       const container = document.getElementById("star5EntriesList");
       const rowId = "s5row_" + Date.now() + "_" + Math.random().toString(36).substr(2, 4);
@@ -1907,7 +1906,6 @@
       const customInput = div.querySelector(".s5-custom-name");
       const tierEl = div.querySelector(".s5-tier");
 
-      // 右側の排出区分（高排出／低排出）に応じて、左側のドロップダウンの武将を絞り込む関数
       function populateOfficerOptions(selectedVal) {
         const curTier = tierEl.value;
         const filteredOfficers = star5Master.filter(m => m.tier === curTier);
@@ -1933,10 +1931,8 @@
         }
       }
 
-      // 初期生成
       populateOfficerOptions(initialName);
 
-      // 武将ドロップダウン変更時
       selectEl.addEventListener("change", (e) => {
         const val = e.target.value;
         if (val === "その他") {
@@ -1952,7 +1948,6 @@
         }
       });
 
-      // 排出区分（高排出/低排出）変更時に左側をフィルター
       tierEl.addEventListener("change", () => {
         populateOfficerOptions("none");
       });
@@ -1979,9 +1974,6 @@
       el.value = v;
     }
 
-    /* ---------------------------------------------------------
-       ★5武将マスター管理モーダル
-       --------------------------------------------------------- */
     function openMasterModal() {
       renderMasterList();
       document.getElementById("masterModal").classList.remove("hidden");
@@ -2167,7 +2159,7 @@
     }
 
     /* ---------------------------------------------------------
-       データ管理 & バックアップ
+       データ管理 & バックアップ & Pulllog JSON自動インポート
        --------------------------------------------------------- */
     function openSettingsModal() {
       document.getElementById("settingsModal").classList.remove("hidden");
@@ -2198,6 +2190,110 @@
       reader.onload = (event) => {
         try {
           const parsed = JSON.parse(event.target.result);
+
+          // 1) Pulllog形式（配列ルートかつ total_pulls プロパティがある形式）の場合の自動変換
+          if (Array.isArray(parsed) && parsed.length > 0 && parsed[0].total_pulls !== undefined) {
+            const targetSeason = document.getElementById("pulllogImportSeason").value || "S5";
+            const historyMap = new Map();
+            state.history.forEach(item => historyMap.set(item.id, item));
+
+            const billingMap = new Map();
+            state.billing.forEach(b => billingMap.set(b.id, b));
+
+            const masterMap = new Map();
+            star5Master.forEach(m => masterMap.set(m.name, m));
+
+            let importedRecCount = 0;
+            let importedBillCount = 0;
+
+            parsed.forEach(entry => {
+              const recId = `pulllog_${entry.id}`;
+              const pulls = parseInt(entry.total_pulls) || 0;
+              const tags = Array.isArray(entry.tags) ? entry.tags : [];
+
+              // タグに「低排出」「高排出」が明記されていれば優先取得
+              let tagTier = null;
+              if (tags.includes("低排出")) tagTier = "低排出";
+              else if (tags.includes("高排出")) tagTier = "高排出";
+
+              const star5List = [];
+              if (Array.isArray(entry.drop_details)) {
+                entry.drop_details.forEach(d => {
+                  const name = (d.name || "").trim();
+                  if (!name) return;
+
+                  let tier = tagTier;
+                  if (!tier) {
+                    if (masterMap.has(name)) {
+                      tier = masterMap.get(name).tier;
+                    } else {
+                      tier = "高排出";
+                      masterMap.set(name, { name, tier });
+                    }
+                  } else if (!masterMap.has(name)) {
+                    masterMap.set(name, { name, tier });
+                  }
+
+                  star5List.push({
+                    name: name,
+                    tier: tier,
+                    order: null
+                  });
+                });
+              }
+
+              const memoParts = [];
+              if (tags.length > 0) memoParts.push(tags.join(", "));
+              if (entry.free_text) memoParts.push(entry.free_text);
+              memoParts.push("Pulllog取込");
+
+              historyMap.set(recId, {
+                id: recId,
+                date: entry.date || "2026-01-01",
+                season: targetSeason,
+                gachaType: "名将登用",
+                pulls: pulls,
+                koban: 0,
+                tickets: 0,
+                star4Count: 0,
+                star3Count: Math.max(0, pulls - star5List.length),
+                star5List: star5List,
+                memo: memoParts.join(" / "),
+                createdAt: entry.last_updated ? new Date(entry.last_updated).getTime() : Date.now()
+              });
+              importedRecCount++;
+
+              // 課金額 (expense > 0) も自動変換して課金管理へ登録
+              const expense = parseInt(entry.expense) || 0;
+              if (expense > 0) {
+                const billId = `pulllog_bill_${entry.id}`;
+                billingMap.set(billId, {
+                  id: billId,
+                  date: entry.date || "2026-01-01",
+                  season: targetSeason,
+                  amount: expense,
+                  memo: "Pulllog課金記録",
+                  createdAt: entry.last_updated ? new Date(entry.last_updated).getTime() : Date.now()
+                });
+                importedBillCount++;
+              }
+            });
+
+            state.history = Array.from(historyMap.values()).sort((a, b) => new Date(b.date) - new Date(a.date));
+            state.billing = Array.from(billingMap.values()).sort((a, b) => new Date(b.date) - new Date(a.date));
+            star5Master = Array.from(masterMap.values());
+
+            saveMasterData();
+            saveStorageData();
+            initStar5DefaultEntry();
+            renderAll();
+
+            showToast(`Pulllogから ${importedRecCount}件の戦績・${importedBillCount}件の課金を ${targetSeason} に取り込みました！`, "gold");
+            document.getElementById("settingsModal").classList.add("hidden");
+            return;
+          }
+
+          // 2) 当アプリ標準バックアップ形式
           if (Array.isArray(parsed.history)) {
             const historyMap = new Map();
             state.history.forEach(item => historyMap.set(item.id, item));
@@ -2220,6 +2316,7 @@
             }
 
             saveStorageData();
+            initStar5DefaultEntry();
             renderAll();
             showToast("武将マスターと履歴データを正常に取り込みました！", "gold");
             document.getElementById("settingsModal").classList.add("hidden");
@@ -2227,16 +2324,13 @@
             throw new Error("無効なフォーマットです");
           }
         } catch (err) {
-          showToast("復元エラー: 正しいバックアップファイルではありません", "red");
+          showToast("復元エラー: 対応していないファイル形式です", "red");
         }
       };
       reader.readAsText(file);
       e.target.value = "";
     }
 
-    /* ---------------------------------------------------------
-       シミュレーター
-       --------------------------------------------------------- */
     function runSimulator(count = 1) {
       const grid = document.getElementById("simResultsGrid");
       grid.innerHTML = "";
@@ -2250,7 +2344,7 @@
         const rand = Math.random() * 100;
 
         let cardRarity = 3;
-        let cardName = "足軽";
+        let cardName = "番頭";
         let tier = "";
 
         if (isPity || rand < 5.6) {
@@ -2299,9 +2393,6 @@
       document.getElementById("simPityRemaining").textContent = "30";
     }
 
-    /* ---------------------------------------------------------
-       プリセットボタン設定
-       --------------------------------------------------------- */
     function setupMethodPresets() {
       const container = document.getElementById("methodPresetContainer");
       if (!container) return;
@@ -2362,9 +2453,6 @@
       }
     }
 
-    /* ---------------------------------------------------------
-       ユーティリティ & UI
-       --------------------------------------------------------- */
     function showToast(msg, type = "blue") {
       const container = document.getElementById("toastContainer");
       const toast = document.createElement("div");
@@ -2376,7 +2464,7 @@
       setTimeout(() => {
         toast.classList.remove("show");
         setTimeout(() => toast.remove(), 300);
-      }, 2500);
+      }, 3000);
     }
 
     function showConfirmDialog(title, message, onConfirm) {
@@ -2416,22 +2504,16 @@
         .replace(/'/g, '&#039;');
     }
 
-    /* ---------------------------------------------------------
-       DOM読み込み完了時 初期化
-       --------------------------------------------------------- */
     document.addEventListener("DOMContentLoaded", () => {
       loadStorageData();
 
-      // 日付初期設定
       const todayStr = new Date().toISOString().slice(0, 10);
       document.getElementById("formDate").value = todayStr;
       document.getElementById("billDate").value = todayStr;
 
-      // プリセットボタン・初期★5入力行
       setupMethodPresets();
       initStar5DefaultEntry();
 
-      // タブナビゲーション
       document.querySelectorAll(".nav-tab").forEach(tab => {
         tab.addEventListener("click", () => {
           document.querySelectorAll(".nav-tab").forEach(t => {
@@ -2452,19 +2534,14 @@
         });
       });
 
-      // フォームイベント
       document.getElementById("recordForm").addEventListener("submit", handleRecordSubmit);
       document.getElementById("resetFormBtn").addEventListener("click", resetRecordForm);
       document.getElementById("billingForm").addEventListener("submit", handleBillingSubmit);
-
-      // ★5追加ボタン
       document.getElementById("addStar5Btn").addEventListener("click", () => addStar5EntryRow("", "高排出", true));
 
-      // フィルター変更
       document.getElementById("globalSeasonFilter").addEventListener("change", renderAll);
       document.getElementById("historyFilterGacha").addEventListener("change", renderHistoryTable);
 
-      // 履歴一括操作
       document.getElementById("mergeSelectedHistoryBtn").addEventListener("click", mergeSelectedHistories);
       document.getElementById("deleteSelectedHistoryBtn").addEventListener("click", deleteSelectedHistories);
       document.getElementById("deleteAllHistoryBtn").addEventListener("click", deleteAllHistories);
@@ -2476,7 +2553,6 @@
         });
       }
 
-      // 履歴編集モーダル
       document.getElementById("closeEditModalBtn").addEventListener("click", () => {
         document.getElementById("editHistoryModal").classList.add("hidden");
       });
@@ -2486,7 +2562,6 @@
       document.getElementById("saveEditBtn").addEventListener("click", saveEditedHistory);
       document.getElementById("addEditStar5Btn").addEventListener("click", () => addEditStar5Row("", "高排出", ""));
 
-      // マスター管理モーダル
       document.getElementById("openMasterModalBtn").addEventListener("click", openMasterModal);
       document.getElementById("closeMasterModalBtn").addEventListener("click", () => {
         document.getElementById("masterModal").classList.add("hidden");
@@ -2497,7 +2572,6 @@
       document.getElementById("addMasterBtn").addEventListener("click", addMasterOfficer);
       document.getElementById("resetMasterDefaultBtn").addEventListener("click", resetMasterToDefault);
 
-      // 設定・バックアップモーダル
       document.getElementById("openSettingsBtn").addEventListener("click", openSettingsModal);
       document.getElementById("closeSettingsBtn").addEventListener("click", () => {
         document.getElementById("settingsModal").classList.add("hidden");
@@ -2508,7 +2582,6 @@
       });
       document.getElementById("importJsonInput").addEventListener("change", importJsonBackup);
 
-      // グラフスケール
       document.getElementById("chartMetricSelect").addEventListener("change", renderCharts);
       document.getElementById("applyChartScaleBtn").addEventListener("click", () => {
         const val = document.getElementById("chartYMaxInput").value;
@@ -2517,7 +2590,6 @@
         showToast("グラフのY軸を更新しました", "blue");
       });
 
-      // シミュレーター
       document.getElementById("simPull1").addEventListener("click", () => runSimulator(1));
       document.getElementById("simPull5").addEventListener("click", () => runSimulator(5));
       document.getElementById("simPullToPity").addEventListener("click", () => {
@@ -2526,7 +2598,6 @@
       });
       document.getElementById("resetSimBtn").addEventListener("click", resetSimulator);
 
-      // 初回レンダリング
       renderAll();
     });
   </script>
