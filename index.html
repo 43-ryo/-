@@ -1132,7 +1132,12 @@
     }
 
     function calculatePity() {
-      const sorted = [...state.history].sort((a, b) => {
+      const selectedSeason = document.getElementById("globalSeasonFilter").value;
+      const targetHistory = selectedSeason === "ALL"
+        ? state.history
+        : state.history.filter(h => h.season === selectedSeason);
+
+      const sorted = [...targetHistory].sort((a, b) => {
         const da = new Date(a.date).getTime();
         const db = new Date(b.date).getTime();
         if (da !== db) return da - db;
