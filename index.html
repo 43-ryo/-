@@ -1090,7 +1090,9 @@
     }
 
     function resetRecordForm() {
-      document.getElementById("formDate").value = new Date().toISOString().slice(0, 10);
+      const todayStr = new Date().toISOString().slice(0, 10);
+      document.getElementById("formDate").value = todayStr;
+      document.getElementById("formSeason").value = detectSeasonByDate(todayStr);
       document.getElementById("formMemo").value = "";
 
       const firstBtn = document.querySelector("#methodPresetContainer .method-btn");
@@ -2634,8 +2636,38 @@
       loadStorageData();
 
       const todayStr = new Date().toISOString().slice(0, 10);
-      document.getElementById("formDate").value = todayStr;
-      document.getElementById("billDate").value = todayStr;
+      const formDateEl = document.getElementById("formDate");
+      const formSeasonEl = document.getElementById("formSeason");
+      const billDateEl = document.getElementById("billDate");
+      const billSeasonEl = document.getElementById("billSeason");
+      const editDateEl = document.getElementById("editDate");
+      const editSeasonEl = document.getElementById("editSeason");
+
+      formDateEl.value = todayStr;
+      formSeasonEl.value = detectSeasonByDate(todayStr);
+      billDateEl.value = todayStr;
+      billSeasonEl.value = detectSeasonByDate(todayStr);
+
+      // 日付変更時にシーズンを自動連動
+      formDateEl.addEventListener("change", (e) => {
+        if (e.target.value) {
+          formSeasonEl.value = detectSeasonByDate(e.target.value);
+        }
+      });
+
+      billDateEl.addEventListener("change", (e) => {
+        if (e.target.value) {
+          billSeasonEl.value = detectSeasonByDate(e.target.value);
+        }
+      });
+
+      if (editDateEl && editSeasonEl) {
+        editDateEl.addEventListener("change", (e) => {
+          if (e.target.value) {
+            editSeasonEl.value = detectSeasonByDate(e.target.value);
+          }
+        });
+      }
 
       setupMethodPresets();
       initStar5DefaultEntry();
