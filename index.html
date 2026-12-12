@@ -744,12 +744,18 @@
           <div class="flex items-center gap-2 pt-1">
             <span class="text-[10px] text-stone-300 font-bold">Pulllog取込先シーズン:</span>
             <select id="pulllogImportSeason" class="bg-stone-900 border border-stone-700 rounded px-2 py-0.5 text-[11px] text-amber-300 font-bold">
-              <option value="S5" selected>S5 (推奨)</option>
-              <option value="S4">S4</option>
-              <option value="S3">S3</option>
-              <option value="S2">S2</option>
-              <option value="S1">S1</option>
+              <option value="AUTO" selected>日付から自動振り分け (S2〜S5)</option>
+              <option value="S5">すべて S5</option>
+              <option value="S4">すべて S4</option>
+              <option value="S3">すべて S3</option>
+              <option value="S2">すべて S2</option>
+              <option value="S1">すべて S1</option>
             </select>
+          </div>
+          <div class="pt-1.5 border-t border-stone-800/80">
+            <button type="button" id="autoAssignSeasonsBtn" class="w-full py-2 rounded-lg bg-sky-950/80 hover:bg-sky-900 text-sky-300 border border-sky-700/70 font-bold text-[11px] flex items-center justify-center gap-1.5 transition">
+              <i class="fa-solid fa-calendar-check"></i> 登録済みの全データを日付でS2〜S5に一括振り分け
+            </button>
           </div>
         </div>
 
@@ -2213,6 +2219,46 @@
     /* ---------------------------------------------------------
        データ管理 & バックアップ & Pulllog JSON自動インポート
        --------------------------------------------------------- */
+    function detectSeasonByDate(dateStr) {
+      if (!dateStr) return "S5";
+      // YYYY-MM-DD 形式で比較
+      if (dateStr <= "2026-05-15") return "S2";
+      if (dateStr <= "2026-07-24") return "S3";
+      if (dateStr <= "2026-10-09") return "S4";
+      if (dateStr <= "2026-12-18") return "S5";
+      return "S6";
+    }
+
+    function autoAssignSeasonsToExistingData() {
+      let updatedHist = 0;
+      let updatedBill = 0;
+
+      state.history.forEach(h => {
+        // S6以降（手動登録等）を誤って上書きしないよう、S5以前および2026-12-18以前のデータを対象に振り分け
+        if (h.date && h.date <= "2026-12-18") {
+          const newSeason = detectSeasonByDate(h.date);
+          if (h.season !== newSeason) {
+            h.season = newSeason;
+            updatedHist++;
+          }
+        }
+      });
+
+      state.billing.forEach(b => {
+        if (b.date && b.date <= "2026-12-18") {
+          const newSeason = detectSeasonByDate(b.date);
+          if (b.season !== newSeason) {
+            b.season = newSeason;
+            updatedBill++;
+          }
+        }
+      });
+
+      saveStorageData();
+      renderAll();
+      showToast(`日付ルールに基づき、履歴 ${updatedHist}件・課金 ${updatedBill}件をS2〜S5へ振り分けました！`, "gold");
+    }
+
     function openSettingsModal() {
       document.getElementById("settingsModal").classList.remove("hidden");
     }
@@ -2245,7 +2291,7 @@
 
           // 1) Pulllog形式（配列ルートかつ total_pulls プロパティがある形式）の場合の自動変換
           if (Array.isArray(parsed) && parsed.length > 0 && parsed[0].total_pulls !== undefined) {
-            const targetSeason = document.getElementById("pulllogImportSeason").value || "S5";
+            const seasonMode = document.getElementById("pulllogImportSeason").value || "AUTO";
             const historyMap = new Map();
             state.history.forEach(item => historyMap.set(item.id, item));
 
@@ -2299,10 +2345,12 @@
               if (entry.free_text) memoParts.push(entry.free_text);
               memoParts.push("Pulllog取込");
 
+              const assignedSeason = seasonMode === "AUTO" ? detectSeasonByDate(entry.date) : seasonMode;
+
               historyMap.set(recId, {
                 id: recId,
                 date: entry.date || "2026-01-01",
-                season: targetSeason,
+                season: assignedSeason,
                 gachaType: "名将登用",
                 pulls: pulls,
                 koban: 0,
@@ -2322,7 +2370,7 @@
                 billingMap.set(billId, {
                   id: billId,
                   date: entry.date || "2026-01-01",
-                  season: targetSeason,
+                  season: assignedSeason,
                   amount: expense,
                   memo: "Pulllog課金記録",
                   createdAt: entry.last_updated ? new Date(entry.last_updated).getTime() : Date.now()
@@ -2340,7 +2388,8 @@
             initStar5DefaultEntry();
             renderAll();
 
-            showToast(`Pulllogから ${importedRecCount}件の戦績・${importedBillCount}件の課金を ${targetSeason} に取り込みました！`, "gold");
+            const labelSeason = seasonMode === "AUTO" ? "S2〜S5（日付自動）" : seasonMode;
+            showToast(`Pulllogから ${importedRecCount}件の戦績・${importedBillCount}件の課金を ${labelSeason} に取り込みました！`, "gold");
             document.getElementById("settingsModal").classList.add("hidden");
             return;
           }
@@ -2628,6 +2677,7 @@
       document.getElementById("closeSettingsBtn").addEventListener("click", () => {
         document.getElementById("settingsModal").classList.add("hidden");
       });
+      document.getElementById("autoAssignSeasonsBtn").addEventListener("click", autoAssignSeasonsToExistingData);
       document.getElementById("exportJsonBtn").addEventListener("click", exportJsonBackup);
       document.getElementById("importJsonBtn").addEventListener("click", () => {
         document.getElementById("importJsonInput").click();
