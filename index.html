@@ -868,11 +868,14 @@
       <div class="flex items-center justify-between px-1 flex-shrink-0 text-[11px] text-stone-400">
         <span class="flex items-center gap-1"><i class="fa-solid fa-arrow-down-up-across-line text-amber-400"></i> 並び替え:</span>
         <div class="flex items-center gap-1.5">
+          <button type="button" onclick="syncMasterTiersToHistory()" class="px-2 py-1 bg-amber-950/70 hover:bg-amber-900 text-amber-300 rounded border border-amber-600/60 font-bold transition" title="現在のマスター設定を過去の全履歴に一括反映します">
+            <i class="fa-solid fa-rotate mr-0.5"></i>全履歴に区分同期
+          </button>
           <button type="button" onclick="sortMasterOfficers('kana')" class="px-2 py-1 bg-stone-900 hover:bg-stone-800 text-stone-300 rounded border border-stone-700 transition">
             五十音順
           </button>
           <button type="button" onclick="sortMasterOfficers('tier')" class="px-2 py-1 bg-stone-900 hover:bg-stone-800 text-stone-300 rounded border border-stone-700 transition">
-            排出区分順 (低排出優先)
+            区分順
           </button>
         </div>
       </div>
@@ -2135,10 +2138,59 @@
 
     function updateMasterTier(index, newTier) {
       if (star5Master[index]) {
+        const officerName = star5Master[index].name;
         star5Master[index].tier = newTier;
         saveMasterData();
+
+        // 過去の全履歴にある同名武将の排出区分も連動して更新
+        let updatedCount = 0;
+        state.history.forEach(h => {
+          if (Array.isArray(h.star5List)) {
+            h.star5List.forEach(s => {
+              if (s.name === officerName && s.tier !== newTier) {
+                s.tier = newTier;
+                updatedCount++;
+              }
+            });
+          }
+        });
+
+        if (updatedCount > 0) {
+          saveStorageData();
+        }
+
         renderMasterList();
-        showToast("排出区分を更新しました", "blue");
+        initStar5DefaultEntry();
+        renderAll();
+        showToast(`${officerName} を「${newTier}」に更新しました（履歴反映: ${updatedCount}件）`, "gold");
+      }
+    }
+
+    function syncMasterTiersToHistory() {
+      const masterMap = new Map();
+      star5Master.forEach(m => masterMap.set(m.name, m.tier));
+
+      let updatedCount = 0;
+      state.history.forEach(h => {
+        if (Array.isArray(h.star5List)) {
+          h.star5List.forEach(s => {
+            if (masterMap.has(s.name)) {
+              const correctTier = masterMap.get(s.name);
+              if (s.tier !== correctTier) {
+                s.tier = correctTier;
+                updatedCount++;
+              }
+            }
+          });
+        }
+      });
+
+      if (updatedCount > 0) {
+        saveStorageData();
+        renderAll();
+        showToast(`マスター設定に基づき、履歴内の ${updatedCount}件 を一括修正しました！`, "gold");
+      } else {
+        showToast("すべての履歴はすでにマスターと一致しています", "blue");
       }
     }
 
