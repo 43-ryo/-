@@ -2439,6 +2439,30 @@
         }`;
         el.innerHTML = `
           <div class="text-[10px] mb-0.5">${cardRarity === 5 ? '★★★★★' : cardRarity === 4 ? '★★★★' : '★★★'}</div>
+          <div class="text-xs truncate max-w-[100px]">${escapeHtml(cardName)}</div>
+          ${tier ? `<div class="text-[9px] mt-0.5 opacity-80">${escapeHtml(tier)}</div>` : ''}
+        `;
+        grid.appendChild(el);
+      }
+
+      updateSimulatorStats();
+    }
+
+    function updateSimulatorStats() {
+      document.getElementById("simPityRemaining").textContent = Math.max(0, 30 - simState.pity);
+      document.getElementById("simStatPulls").textContent = simState.pulls;
+      document.getElementById("simStatKoban").textContent = Math.round(simState.koban).toLocaleString();
+      document.getElementById("simStatCount5").textContent = simState.count5;
+      const rate = simState.pulls > 0 ? ((simState.count5 / simState.pulls) * 100).toFixed(2) : "0.0";
+      document.getElementById("simStatRate5").textContent = rate + "%";
+    }
+
+    function resetSimulator() {
+      simState = { pity: 0, pulls: 0, koban: 0, count5: 0 };
+      document.getElementById("simResultsGrid").innerHTML = `<p class="text-xs text-stone-500">ボタンを押して登用を実行してください</p>`;
+      updateSimulatorStats();
+    }
+
     let activePresetUnit = {
       method: "無料1回",
       basePulls: 1,
