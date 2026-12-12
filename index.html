@@ -298,6 +298,7 @@
               <label class="block text-xs font-medium text-stone-300 mb-1">ガチャの種類</label>
               <select id="formGachaType" class="w-full bg-stone-900 border border-stone-700 rounded-lg px-3 py-2 text-stone-100 focus:outline-none focus:border-amber-500">
                 <option value="名将登用" selected>名将登用 (通常)</option>
+                <option value="1周年特別ガチャ">1周年特別ガチャ (初回無料/298小判/10連確定)</option>
                 <option value="シーズン限定ガチャ">シーズン限定ガチャ</option>
                 <option value="期間限定ガチャ">期間限定・割引ガチャ</option>
                 <option value="覇業報酬ガチャ">覇業報酬ガチャ (398小判)</option>
@@ -309,7 +310,7 @@
           <!-- 2行目: 登用方法プリセット -->
           <div>
             <label class="block text-xs font-medium text-stone-300 mb-1.5">登用方法 (タップで自動設定)</label>
-            <div class="grid grid-cols-2 sm:grid-cols-6 gap-2" id="methodPresetContainer">
+            <div class="grid grid-cols-2 sm:grid-cols-7 gap-2" id="methodPresetContainer">
               <button type="button" class="method-btn p-2 rounded-lg border border-amber-500 bg-stone-900 text-xs font-medium text-stone-200 text-center transition" 
                 data-method="無料1回" data-pulls="1" data-koban="0" data-tickets="0">
                 <span class="block font-bold text-amber-300">無料 1回</span>
@@ -329,6 +330,11 @@
                 data-method="通常5回" data-pulls="5" data-koban="948" data-tickets="0">
                 <span class="block font-bold text-yellow-400">通常 5回</span>
                 <span class="text-[10px] text-stone-400">948小判</span>
+              </button>
+              <button type="button" class="method-btn p-2 rounded-lg border border-stone-700 bg-stone-900 text-xs font-medium text-stone-200 text-center hover:border-amber-500 transition" 
+                data-method="特別298" data-pulls="1" data-koban="298" data-tickets="0">
+                <span class="block font-bold text-pink-300">特別 298</span>
+                <span class="text-[10px] text-stone-400">298小判/回</span>
               </button>
               <button type="button" class="method-btn p-2 rounded-lg border border-stone-700 bg-stone-900 text-xs font-medium text-stone-200 text-center hover:border-amber-500 transition" 
                 data-method="登用状1回" data-pulls="1" data-koban="0" data-tickets="1">
@@ -519,6 +525,7 @@
           <select id="historyFilterGacha" class="bg-stone-900 text-xs text-stone-200 px-2.5 py-1.5 rounded-lg border border-stone-700">
             <option value="ALL">全ガチャ</option>
             <option value="名将登用">名将登用</option>
+            <option value="1周年特別ガチャ">1周年特別</option>
             <option value="覇業報酬ガチャ">覇業報酬</option>
             <option value="シーズン限定ガチャ">シーズン限定</option>
             <option value="期間限定ガチャ">期間限定</option>
@@ -2548,6 +2555,30 @@
           document.getElementById("formPulls").value = totalPulls;
           document.getElementById("formKoban").value = totalKoban;
           document.getElementById("formTickets").value = 0;
+        });
+      }
+
+      // 1周年特別ガチャ選択時は、初回無料＋298小判×9回＝10連(2,682小判)を自動プリセット
+      const gachaTypeSelect = document.getElementById("formGachaType");
+      if (gachaTypeSelect) {
+        gachaTypeSelect.addEventListener("change", (e) => {
+          if (e.target.value === "1周年特別ガチャ") {
+            activePresetUnit = {
+              method: "特別298",
+              basePulls: 1,
+              baseKoban: 298,
+              baseTickets: 0
+            };
+            document.getElementById("formPulls").value = 10;
+            document.getElementById("formKoban").value = 2682; // 初回0 + 298×9
+            document.getElementById("formTickets").value = 0;
+            if (multiSetRow) multiSetRow.classList.add("hidden");
+            buttons.forEach(b => {
+              b.classList.toggle("border-amber-500", b.dataset.method === "特別298");
+              b.classList.toggle("border-stone-700", b.dataset.method !== "特別298");
+            });
+            showToast("1周年特別ガチャ（初回無料＋298×9回＝計10連・2,682小判）をセットしました", "gold");
+          }
         });
       }
     }
