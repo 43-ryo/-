@@ -325,6 +325,25 @@
             <input type="text" id="formMemo" placeholder="例: シーズン開幕ダッシュ、天井直前排出、神引きなど" class="w-full bg-stone-950 border border-stone-700 rounded-lg px-3 py-2 text-sm text-stone-100 focus:outline-none focus:border-amber-500">
           </div>
 
+          <!-- スクショ添付 -->
+          <div class="bg-stone-950/70 border border-stone-800 rounded-xl p-3 space-y-2">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <label class="text-xs font-medium text-stone-300 flex items-center gap-1.5">
+                <i class="fa-solid fa-image text-amber-400"></i>スクリーンショット添付 (任意・Ctrl+Vで貼付可)
+              </label>
+              <div class="flex items-center gap-2">
+                <label class="px-2.5 py-1 rounded-lg bg-stone-800 hover:bg-stone-700 border border-stone-600 text-[11px] font-bold text-stone-200 cursor-pointer transition">
+                  <i class="fa-solid fa-upload mr-1"></i>画像を選ぶ
+                  <input type="file" id="formImageInput" accept="image/*" class="hidden">
+                </label>
+                <button type="button" id="formImageClearBtn" class="hidden px-2 py-1 rounded-lg bg-red-900/30 hover:bg-red-900/50 border border-red-800/40 text-[11px] text-red-300 transition">削除</button>
+              </div>
+            </div>
+            <div id="formImagePreviewWrap" class="hidden">
+              <img id="formImagePreview" src="" alt="プレビュー" class="max-h-36 rounded-lg border border-stone-700 cursor-pointer object-contain bg-stone-900" onclick="openImageViewer(this.src)">
+            </div>
+          </div>
+
           <div class="flex items-center justify-between pt-2">
             <button type="button" id="resetFormBtn" class="text-xs text-stone-400 hover:text-stone-200 transition flex items-center gap-1">
               <i class="fa-solid fa-rotate-left"></i>リセット
@@ -607,7 +626,7 @@
 
   <!-- ==================== モーダル: 履歴編集 ==================== -->
   <div id="editModal" class="hidden fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-3">
-    <div class="bg-stone-900 border border-stone-700 rounded-2xl max-w-lg w-full p-5 shadow-2xl space-y-4">
+    <div class="bg-stone-900 border border-stone-700 rounded-2xl max-w-lg w-full p-5 shadow-2xl space-y-4 max-h-[90vh] overflow-y-auto">
       <div class="flex items-center justify-between border-b border-stone-800 pb-3">
         <h3 class="text-sm font-bold text-amber-400">履歴を編集</h3>
         <button id="closeEditModalBtn" class="text-stone-400 hover:text-stone-200"><i class="fa-solid fa-xmark"></i></button>
@@ -625,6 +644,17 @@
               <option value="S6">S6</option><option value="S5">S5</option><option value="S4">S4</option><option value="S3">S3</option><option value="S2">S2</option><option value="S1">S1</option>
             </select>
           </div>
+        </div>
+        <div>
+          <label class="block text-xs text-stone-400 mb-1">ガチャの種類</label>
+          <select id="editGachaType" class="w-full bg-stone-950 border border-stone-700 rounded-lg px-2.5 py-1.5 text-sm text-stone-100">
+            <option value="名将登用">名将登用 (通常)</option>
+            <option value="1周年特別ガチャ">1周年特別ガチャ (初回無料/298小判/10連確定)</option>
+            <option value="シーズン名将パック">シーズン名将パック</option>
+            <option value="天下布武パック">天下布武パック</option>
+            <option value="シーズン報酬パック">シーズン報酬パック (398小判)</option>
+            <option value="実績報酬ガチャ">実績報酬ガチャ (無料★5確定)</option>
+          </select>
         </div>
         <div class="grid grid-cols-3 gap-2">
           <div>
@@ -651,19 +681,39 @@
           <label class="block text-xs text-stone-400 mb-1">メモ</label>
           <input type="text" id="editMemo" class="w-full bg-stone-950 border border-stone-700 rounded-lg px-2.5 py-1.5 text-sm text-stone-100">
         </div>
+        <!-- 編集用スクショ添付 -->
+        <div class="bg-stone-950/70 border border-stone-800 rounded-xl p-2.5 space-y-2">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <label class="text-xs text-stone-400 flex items-center gap-1.5">
+              <i class="fa-solid fa-image text-amber-400"></i>スクリーンショット (Ctrl+V貼付可)
+            </label>
+            <div class="flex items-center gap-2">
+              <label class="px-2 py-1 rounded bg-stone-800 hover:bg-stone-700 border border-stone-600 text-[10px] font-bold text-stone-200 cursor-pointer">
+                画像を選ぶ
+                <input type="file" id="editImageInput" accept="image/*" class="hidden">
+              </label>
+              <button type="button" id="editImageClearBtn" class="hidden px-2 py-1 rounded bg-red-900/30 hover:bg-red-900/50 border border-red-800/40 text-[10px] text-red-300">削除</button>
+            </div>
+          </div>
+          <div id="editImagePreviewWrap" class="hidden">
+            <img id="editImagePreview" src="" alt="プレビュー" class="max-h-36 rounded-lg border border-stone-700 cursor-pointer object-contain bg-stone-900" onclick="openImageViewer(this.src)">
+          </div>
+        </div>
         <div class="flex justify-end gap-2 pt-2">
           <button type="button" id="cancelEditBtn" class="px-4 py-2 rounded-lg bg-stone-800 text-xs text-stone-300">キャンセル</button>
-          <button type="submit" class="px-5 py-2 rounded-lg bg-amber-500 text-stone-950 font-black text-xs">保存する</button>
+          <button type="submit" class="px-5 py-2 rounded-lg bg-amber-500 hover:bg-amber-400 text-stone-950 font-bold text-xs">保存する</button>
         </div>
       </form>
     </div>
   </div>
 
-  <!-- ==================== モーダル: 課金編集 ==================== -->
+  <!-- ==================== モーダル: 課金記録編集 ==================== -->
   <div id="editBillingModal" class="hidden fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-3">
     <div class="bg-stone-900 border border-stone-700 rounded-2xl max-w-md w-full p-5 shadow-2xl space-y-4">
       <div class="flex items-center justify-between border-b border-stone-800 pb-3">
-        <h3 class="text-sm font-bold text-emerald-400">課金記録を編集</h3>
+        <h3 class="text-sm font-bold text-emerald-400 flex items-center gap-2">
+          <i class="fa-solid fa-pen"></i>課金記録を編集
+        </h3>
         <button id="closeEditBillingModalBtn" class="text-stone-400 hover:text-stone-200"><i class="fa-solid fa-xmark"></i></button>
       </div>
       <form id="editBillingForm" class="space-y-3">
@@ -671,29 +721,35 @@
         <div class="grid grid-cols-2 gap-3">
           <div>
             <label class="block text-xs text-stone-400 mb-1">課金日</label>
-            <input type="date" id="editBillDate" required class="w-full bg-stone-950 border border-stone-700 rounded-lg px-2.5 py-1.5 text-sm text-stone-100">
+            <input type="date" id="editBillDate" required class="w-full bg-stone-950 border border-stone-700 rounded-lg px-2.5 py-1.5 text-sm text-stone-100 focus:outline-none focus:border-emerald-500">
           </div>
           <div>
             <label class="block text-xs text-stone-400 mb-1">シーズン</label>
-            <select id="editBillSeason" class="w-full bg-stone-950 border border-stone-700 rounded-lg px-2.5 py-1.5 text-sm text-stone-100">
+            <select id="editBillSeason" class="w-full bg-stone-950 border border-stone-700 rounded-lg px-2.5 py-1.5 text-sm text-stone-100 focus:outline-none focus:border-emerald-500">
               <option value="S6">S6</option><option value="S5">S5</option><option value="S4">S4</option><option value="S3">S3</option><option value="S2">S2</option><option value="S1">S1</option>
             </select>
           </div>
         </div>
         <div>
           <label class="block text-xs text-stone-400 mb-1">課金額 (円)</label>
-          <input type="number" id="editBillAmount" min="1" step="1" required class="w-full bg-stone-950 border border-stone-700 rounded-lg px-2.5 py-1.5 text-sm text-emerald-300 font-bold">
+          <input type="number" id="editBillAmount" min="1" step="1" required class="w-full bg-stone-950 border border-stone-700 rounded-lg px-2.5 py-1.5 text-sm text-emerald-300 font-bold focus:outline-none focus:border-emerald-500">
         </div>
         <div>
           <label class="block text-xs text-stone-400 mb-1">内容・メモ</label>
-          <input type="text" id="editBillMemo" class="w-full bg-stone-950 border border-stone-700 rounded-lg px-2.5 py-1.5 text-sm text-stone-100">
+          <input type="text" id="editBillMemo" class="w-full bg-stone-950 border border-stone-700 rounded-lg px-2.5 py-1.5 text-sm text-stone-100 focus:outline-none focus:border-emerald-500">
         </div>
         <div class="flex justify-end gap-2 pt-2">
           <button type="button" id="cancelEditBillingBtn" class="px-4 py-2 rounded-lg bg-stone-800 text-xs text-stone-300">キャンセル</button>
-          <button type="submit" class="px-5 py-2 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-stone-950 font-black text-xs">保存する</button>
+          <button type="submit" class="px-5 py-2 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-stone-950 font-bold text-xs">保存する</button>
         </div>
       </form>
     </div>
+  </div>
+
+  <!-- ==================== モーダル: 画像拡大プレビュー ==================== -->
+  <div id="imageViewerModal" class="hidden fixed inset-0 z-50 bg-black/90 backdrop-blur-sm flex items-center justify-center p-4" onclick="this.classList.add('hidden')">
+    <img id="imageViewerImg" src="" alt="スクリーンショット拡大" class="max-w-full max-h-[90vh] rounded-xl shadow-2xl border border-stone-700 object-contain">
+    <button type="button" class="absolute top-4 right-4 text-stone-300 hover:text-white text-2xl"><i class="fa-solid fa-xmark"></i></button>
   </div>
 
   <!-- トースト通知 -->
@@ -769,7 +825,9 @@
       currentSeasonFilter: "S6",
       activePreset: "free",
       chartInstance: null,
-      ratioChartInstance: null
+      ratioChartInstance: null,
+      formImageData: null,
+      editImageData: null
     };
 
     // プリセット単価定義
@@ -807,6 +865,48 @@
       const found = state.master.find(m => m.name === name);
       return found ? found.rate : null;
     }
+
+    // 画像を軽量リサイズ＆JPEG圧縮（LocalStorage圧迫防止）
+    function compressImageFile(file, callback) {
+      const reader = new FileReader();
+      reader.onload = ev => {
+        const img = new Image();
+        img.onload = () => {
+          const maxW = 900;
+          const scale = Math.min(1, maxW / img.width);
+          const canvas = document.createElement("canvas");
+          canvas.width = Math.round(img.width * scale);
+          canvas.height = Math.round(img.height * scale);
+          const ctx = canvas.getContext("2d");
+          ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+          const compressed = canvas.toDataURL("image/jpeg", 0.72);
+          callback(compressed);
+        };
+        img.src = ev.target.result;
+      };
+      reader.readAsDataURL(file);
+    }
+
+    function setImagePreview(prefix, dataUrl) {
+      const wrap = document.getElementById(`${prefix}ImagePreviewWrap`);
+      const img = document.getElementById(`${prefix}ImagePreview`);
+      const clearBtn = document.getElementById(`${prefix}ImageClearBtn`);
+      if (dataUrl) {
+        img.src = dataUrl;
+        wrap.classList.remove("hidden");
+        clearBtn.classList.remove("hidden");
+      } else {
+        img.src = "";
+        wrap.classList.add("hidden");
+        clearBtn.classList.add("hidden");
+      }
+    }
+
+    window.openImageViewer = function(src) {
+      if (!src) return;
+      document.getElementById("imageViewerImg").src = src;
+      document.getElementById("imageViewerModal").classList.remove("hidden");
+    };
 
     // =========================================================================
     // 2. データ読み込み・保存（マスター保護 & 旧名称自動移行）
@@ -1115,6 +1215,10 @@
         if (h.tickets > 0) costText.push(`<span class="text-sky-400">${h.tickets}枚</span>`);
         if (costText.length === 0) costText.push(`<span class="text-stone-500">0小判</span>`);
 
+        const imgBtn = h.image
+          ? `<button type="button" onclick="openImageViewer('${h.image}')" class="text-amber-400 hover:text-amber-300 px-1.5" title="スクショを見る"><i class="fa-solid fa-image"></i></button>`
+          : "";
+
         return `
           <tr class="hover:bg-stone-800/40 transition">
             <td class="p-2"><input type="checkbox" class="history-check rounded accent-amber-500" value="${h.id}"></td>
@@ -1126,6 +1230,7 @@
             <td class="p-2 whitespace-nowrap">${costText.join("<br>")}</td>
             <td class="p-2 text-stone-400 max-w-[140px] truncate" title="${h.memo || ''}">${h.memo || ''}</td>
             <td class="p-2 text-right whitespace-nowrap">
+              ${imgBtn}
               <button onclick="openEditModal('${h.id}')" class="text-stone-400 hover:text-amber-400 px-1.5" title="編集"><i class="fa-solid fa-pen"></i></button>
               <button onclick="deleteHistory('${h.id}')" class="text-stone-400 hover:text-red-400 px-1.5" title="削除"><i class="fa-solid fa-trash"></i></button>
             </td>
@@ -1351,10 +1456,13 @@
       document.getElementById("editId").value = item.id;
       document.getElementById("editDate").value = item.date;
       document.getElementById("editSeason").value = item.season;
+      document.getElementById("editGachaType").value = item.gachaType || "名将登用";
       document.getElementById("editPulls").value = item.pulls;
       document.getElementById("editKoban").value = item.koban;
       document.getElementById("editTickets").value = item.tickets;
       document.getElementById("editMemo").value = item.memo || "";
+      state.editImageData = item.image || null;
+      setImagePreview("edit", state.editImageData);
 
       const container = document.getElementById("editStar5Container");
       container.innerHTML = "";
@@ -1523,6 +1631,60 @@
         createStar5Slot(document.getElementById("editStar5Container"));
       });
 
+      // 画像ファイル選択 & 削除（登録・編集）
+      document.getElementById("formImageInput").addEventListener("change", e => {
+        const file = e.target.files[0];
+        if (!file) return;
+        compressImageFile(file, dataUrl => {
+          state.formImageData = dataUrl;
+          setImagePreview("form", dataUrl);
+          showToast("画像を添付しました");
+        });
+        e.target.value = "";
+      });
+      document.getElementById("formImageClearBtn").addEventListener("click", () => {
+        state.formImageData = null;
+        setImagePreview("form", null);
+      });
+      document.getElementById("editImageInput").addEventListener("change", e => {
+        const file = e.target.files[0];
+        if (!file) return;
+        compressImageFile(file, dataUrl => {
+          state.editImageData = dataUrl;
+          setImagePreview("edit", dataUrl);
+          showToast("画像を添付しました");
+        });
+        e.target.value = "";
+      });
+      document.getElementById("editImageClearBtn").addEventListener("click", () => {
+        state.editImageData = null;
+        setImagePreview("edit", null);
+      });
+
+      // クリップボードからのスクショ貼り付け (Ctrl+V)
+      document.addEventListener("paste", e => {
+        const items = e.clipboardData?.items;
+        if (!items) return;
+        for (const item of items) {
+          if (item.type.startsWith("image/")) {
+            const file = item.getAsFile();
+            if (!file) continue;
+            const isEditOpen = !document.getElementById("editModal").classList.contains("hidden");
+            compressImageFile(file, dataUrl => {
+              if (isEditOpen) {
+                state.editImageData = dataUrl;
+                setImagePreview("edit", dataUrl);
+              } else {
+                state.formImageData = dataUrl;
+                setImagePreview("form", dataUrl);
+              }
+              showToast("クリップボードからスクショを貼り付けました！");
+            });
+            break;
+          }
+        }
+      });
+
       // ガチャ登録フォーム送信
       document.getElementById("gachaForm").addEventListener("submit", e => {
         e.preventDefault();
@@ -1537,6 +1699,7 @@
           tickets: Number(document.getElementById("formTickets").value) || 0,
           star5s,
           memo: document.getElementById("formMemo").value.trim(),
+          image: state.formImageData || null,
           createdAt: Date.now()
         };
         state.history.push(entry);
@@ -1544,6 +1707,8 @@
 
         // フォーム初期化
         document.getElementById("formMemo").value = "";
+        state.formImageData = null;
+        setImagePreview("form", null);
         const container = document.getElementById("star5SlotsContainer");
         container.innerHTML = "";
         createStar5Slot(container);
@@ -1554,6 +1719,8 @@
 
       document.getElementById("resetFormBtn").addEventListener("click", () => {
         document.getElementById("formMemo").value = "";
+        state.formImageData = null;
+        setImagePreview("form", null);
         const container = document.getElementById("star5SlotsContainer");
         container.innerHTML = "";
         createStar5Slot(container);
@@ -1628,11 +1795,13 @@
         if (item) {
           item.date = document.getElementById("editDate").value;
           item.season = document.getElementById("editSeason").value;
+          item.gachaType = document.getElementById("editGachaType").value;
           item.pulls = Number(document.getElementById("editPulls").value) || 1;
           item.koban = Number(document.getElementById("editKoban").value) || 0;
           item.tickets = Number(document.getElementById("editTickets").value) || 0;
           item.star5s = readStar5Slots(document.getElementById("editStar5Container"));
           item.memo = document.getElementById("editMemo").value.trim();
+          item.image = state.editImageData || null;
           saveHistoryData();
           refreshAllUI();
           showToast("履歴を更新しました");
