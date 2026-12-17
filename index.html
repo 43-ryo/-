@@ -659,6 +659,43 @@
     </div>
   </div>
 
+  <!-- ==================== モーダル: 課金編集 ==================== -->
+  <div id="editBillingModal" class="hidden fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-3">
+    <div class="bg-stone-900 border border-stone-700 rounded-2xl max-w-md w-full p-5 shadow-2xl space-y-4">
+      <div class="flex items-center justify-between border-b border-stone-800 pb-3">
+        <h3 class="text-sm font-bold text-emerald-400">課金記録を編集</h3>
+        <button id="closeEditBillingModalBtn" class="text-stone-400 hover:text-stone-200"><i class="fa-solid fa-xmark"></i></button>
+      </div>
+      <form id="editBillingForm" class="space-y-3">
+        <input type="hidden" id="editBillId">
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs text-stone-400 mb-1">課金日</label>
+            <input type="date" id="editBillDate" required class="w-full bg-stone-950 border border-stone-700 rounded-lg px-2.5 py-1.5 text-sm text-stone-100">
+          </div>
+          <div>
+            <label class="block text-xs text-stone-400 mb-1">シーズン</label>
+            <select id="editBillSeason" class="w-full bg-stone-950 border border-stone-700 rounded-lg px-2.5 py-1.5 text-sm text-stone-100">
+              <option value="S6">S6</option><option value="S5">S5</option><option value="S4">S4</option><option value="S3">S3</option><option value="S2">S2</option><option value="S1">S1</option>
+            </select>
+          </div>
+        </div>
+        <div>
+          <label class="block text-xs text-stone-400 mb-1">課金額 (円)</label>
+          <input type="number" id="editBillAmount" min="1" step="1" required class="w-full bg-stone-950 border border-stone-700 rounded-lg px-2.5 py-1.5 text-sm text-emerald-300 font-bold">
+        </div>
+        <div>
+          <label class="block text-xs text-stone-400 mb-1">内容・メモ</label>
+          <input type="text" id="editBillMemo" class="w-full bg-stone-950 border border-stone-700 rounded-lg px-2.5 py-1.5 text-sm text-stone-100">
+        </div>
+        <div class="flex justify-end gap-2 pt-2">
+          <button type="button" id="cancelEditBillingBtn" class="px-4 py-2 rounded-lg bg-stone-800 text-xs text-stone-300">キャンセル</button>
+          <button type="submit" class="px-5 py-2 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-stone-950 font-black text-xs">保存する</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
   <!-- トースト通知 -->
   <div id="toast" class="fixed bottom-5 right-5 z-50 hidden bg-stone-900 border border-amber-500/60 text-amber-300 px-4 py-2.5 rounded-xl shadow-2xl text-xs font-bold flex items-center gap-2">
     <i class="fa-solid fa-circle-info"></i><span id="toastMsg"></span>
@@ -1116,8 +1153,9 @@
           <td class="p-2 text-amber-400 font-bold whitespace-nowrap">${b.season}</td>
           <td class="p-2 text-emerald-400 font-bold whitespace-nowrap">¥${Number(b.amount).toLocaleString()}</td>
           <td class="p-2 text-stone-300">${b.memo || ""}</td>
-          <td class="p-2 text-right">
-            <button onclick="deleteBilling('${b.id}')" class="text-stone-500 hover:text-red-400"><i class="fa-solid fa-trash"></i></button>
+          <td class="p-2 text-right whitespace-nowrap">
+            <button onclick="openEditBillingModal('${b.id}')" class="text-stone-400 hover:text-emerald-400 px-1.5" title="編集"><i class="fa-solid fa-pen"></i></button>
+            <button onclick="deleteBilling('${b.id}')" class="text-stone-500 hover:text-red-400 px-1.5" title="削除"><i class="fa-solid fa-trash"></i></button>
           </td>
         </tr>
       `).join("");
@@ -1328,6 +1366,17 @@
       document.getElementById("editModal").classList.remove("hidden");
     };
 
+    window.openEditBillingModal = function(id) {
+      const item = state.billing.find(b => b.id === id);
+      if (!item) return;
+      document.getElementById("editBillId").value = item.id;
+      document.getElementById("editBillDate").value = item.date;
+      document.getElementById("editBillSeason").value = item.season;
+      document.getElementById("editBillAmount").value = item.amount;
+      document.getElementById("editBillMemo").value = item.memo || "";
+      document.getElementById("editBillingModal").classList.remove("hidden");
+    };
+
     // =========================================================================
     // 8. 登用祈願所（シミュレーター）
     // =========================================================================
@@ -1411,17 +1460,28 @@
       document.getElementById("formDate").addEventListener("change", e => {
         document.getElementById("formSeason").value = getSeasonByDate(e.target.value);
       });
+      document.getElementById("billDate").addEventListener("change", e => {
+        document.getElementById("billSeason").value = getSeasonByDate(e.target.value);
+      });
+      document.getElementById("editBillDate").addEventListener("change", e => {
+        document.getElementById("editBillSeason").value = getSeasonByDate(e.target.value);
+      });
 
-      // ガチャ種類変更（1周年特別ガチャなら10回・2682小判、シーズン報酬パックなら報酬398を自動セット）
+      // ガチャ種類変更 → 1周年特別やシーズン報酬パックなら自動設定
       document.getElementById("formGachaType").addEventListener("change", e => {
-        if (e.target.value === "1周年特別ガチャ") {
+        const val = e.target.value;
+        if (val === "1周年特別ガチャ") {
+          document.querySelectorAll(".preset-btn").forEach(b => b.classList.remove("active"));
+          const btn = document.querySelector('.preset-btn[data-preset="anniv298"]');
+          if (btn) btn.classList.add("active");
+          state.activePreset = "anniv298";
           document.getElementById("formPulls").value = 10;
           document.getElementById("formKoban").value = 2682;
           document.getElementById("formTickets").value = 0;
-        } else if (e.target.value === "シーズン報酬パック") {
-          document.querySelectorAll(".preset-btn").forEach(b => {
-            b.classList.toggle("active", b.dataset.preset === "reward398");
-          });
+        } else if (val === "シーズン報酬パック") {
+          document.querySelectorAll(".preset-btn").forEach(b => b.classList.remove("active"));
+          const btn = document.querySelector('.preset-btn[data-preset="reward398"]');
+          if (btn) btn.classList.add("active");
           state.activePreset = "reward398";
           document.getElementById("formPulls").value = 1;
           document.getElementById("formKoban").value = 398;
@@ -1578,6 +1638,26 @@
           showToast("履歴を更新しました");
         }
         closeEdit();
+      });
+
+      // 課金編集モーダル
+      const closeEditBilling = () => document.getElementById("editBillingModal").classList.add("hidden");
+      document.getElementById("closeEditBillingModalBtn").addEventListener("click", closeEditBilling);
+      document.getElementById("cancelEditBillingBtn").addEventListener("click", closeEditBilling);
+      document.getElementById("editBillingForm").addEventListener("submit", e => {
+        e.preventDefault();
+        const id = document.getElementById("editBillId").value;
+        const item = state.billing.find(b => b.id === id);
+        if (item) {
+          item.date = document.getElementById("editBillDate").value;
+          item.season = document.getElementById("editBillSeason").value;
+          item.amount = Number(document.getElementById("editBillAmount").value) || 0;
+          item.memo = document.getElementById("editBillMemo").value.trim();
+          saveBillingData();
+          refreshAllUI();
+          showToast("課金記録を更新しました");
+        }
+        closeEditBilling();
       });
 
       // マスターモーダル
