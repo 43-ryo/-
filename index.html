@@ -248,7 +248,7 @@
           <!-- 登用方法プリセット -->
           <div>
             <label class="block text-xs font-medium text-stone-300 mb-1.5">登用方法 (タップで自動設定)</label>
-            <div class="grid grid-cols-3 sm:grid-cols-7 gap-2">
+            <div class="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-8 gap-2">
               <button type="button" data-preset="free" class="preset-btn active rounded-xl border border-stone-700 bg-stone-950 px-2 py-2 text-center transition hover:border-stone-500">
                 <div class="text-xs font-bold text-amber-300">無料 1回</div>
                 <div class="text-[10px] text-stone-400">0小判 / 0枚</div>
@@ -268,6 +268,10 @@
               <button type="button" data-preset="anniv298" class="preset-btn rounded-xl border border-stone-700 bg-stone-950 px-2 py-2 text-center transition hover:border-stone-500">
                 <div class="text-xs font-bold text-pink-400">特別 298</div>
                 <div class="text-[10px] text-stone-400">298小判/回</div>
+              </button>
+              <button type="button" data-preset="reward398" class="preset-btn rounded-xl border border-stone-700 bg-stone-950 px-2 py-2 text-center transition hover:border-stone-500">
+                <div class="text-xs font-bold text-red-400">報酬 398</div>
+                <div class="text-[10px] text-stone-400">398小判/回</div>
               </button>
               <button type="button" data-preset="ticket1" class="preset-btn rounded-xl border border-stone-700 bg-stone-950 px-2 py-2 text-center transition hover:border-stone-500">
                 <div class="text-xs font-bold text-sky-400">登用状 1回</div>
@@ -738,6 +742,7 @@
       single: { pulls: 1, kobanPerPull: 198, ticketsPerPull: 0 },
       multi5: { pulls: 5, kobanPerPull: 189.6, ticketsPerPull: 0 }, // 5回で948小判
       anniv298: { pulls: 1, kobanPerPull: 298, ticketsPerPull: 0 },
+      reward398: { pulls: 1, kobanPerPull: 398, ticketsPerPull: 0 },
       ticket1: { pulls: 1, kobanPerPull: 0, ticketsPerPull: 1 },
       ticket5: { pulls: 5, kobanPerPull: 0, ticketsPerPull: 1 }
     };
@@ -1406,18 +1411,20 @@
       document.getElementById("formDate").addEventListener("change", e => {
         document.getElementById("formSeason").value = getSeasonByDate(e.target.value);
       });
-      document.getElementById("billDate").addEventListener("change", e => {
-        document.getElementById("billSeason").value = getSeasonByDate(e.target.value);
-      });
-      document.getElementById("editDate").addEventListener("change", e => {
-        document.getElementById("editSeason").value = getSeasonByDate(e.target.value);
-      });
 
-      // ガチャ種類変更（1周年特別ガチャなら10回・2682小判を自動セット）
+      // ガチャ種類変更（1周年特別ガチャなら10回・2682小判、シーズン報酬パックなら報酬398を自動セット）
       document.getElementById("formGachaType").addEventListener("change", e => {
         if (e.target.value === "1周年特別ガチャ") {
           document.getElementById("formPulls").value = 10;
           document.getElementById("formKoban").value = 2682;
+          document.getElementById("formTickets").value = 0;
+        } else if (e.target.value === "シーズン報酬パック") {
+          document.querySelectorAll(".preset-btn").forEach(b => {
+            b.classList.toggle("active", b.dataset.preset === "reward398");
+          });
+          state.activePreset = "reward398";
+          document.getElementById("formPulls").value = 1;
+          document.getElementById("formKoban").value = 398;
           document.getElementById("formTickets").value = 0;
         }
       });
