@@ -131,15 +131,15 @@
     <section id="tab-input" class="space-y-5">
       <!-- 天井・サマリーカード -->
       <div class="grid grid-cols-2 lg:grid-cols-5 gap-3">
-        <!-- 名将天井 -->
+        <!-- ガチャ別 ★5天井 -->
         <div class="bg-stone-900/90 border border-amber-500/30 rounded-xl p-3.5 shadow-lg">
           <div class="flex items-center justify-between mb-1">
-            <span class="text-[11px] font-bold text-amber-400">名将 ★5天井まで</span>
-            <span class="text-[10px] px-1.5 py-0.5 rounded bg-amber-500/15 text-amber-300 border border-amber-500/20">30連仕様</span>
+            <span id="pityMeishoTitle" class="text-[11px] font-bold text-amber-400 truncate">名将 ★5天井まで</span>
+            <span id="pityMeishoBadge" class="text-[10px] px-1.5 py-0.5 rounded bg-amber-500/15 text-amber-300 border border-amber-500/20 shrink-0">30連仕様</span>
           </div>
           <div class="flex items-baseline gap-1">
             <span id="pityMeishoRemain" class="text-2xl sm:text-3xl font-black text-amber-400">30</span>
-            <span class="text-xs text-stone-400">/ 30 連</span>
+            <span class="text-xs text-stone-400">/ <span id="pityMeishoMax">30</span> 連</span>
           </div>
           <div class="w-full bg-stone-800 h-1.5 rounded-full overflow-hidden mt-2">
             <div id="pityMeishoBar" class="bg-gradient-to-r from-amber-500 to-yellow-300 h-full transition-all duration-300" style="width: 0%"></div>
@@ -1097,7 +1097,11 @@
         return (a.createdAt || 0) - (b.createdAt || 0);
       });
 
-      let meishoElapsed = 0;
+      const selectedGacha = document.getElementById("formGachaType").value || "名将登用";
+      const isRewardGacha = (t) => t === "シーズン報酬パック" || t === "覇業報酬ガチャ" || t === "実績報酬ガチャ";
+      const maxPity = selectedGacha === "1周年特別ガチャ" ? 10 : 30;
+
+      let targetElapsed = 0;
       let highStreak = 0;
       let hogyoCount = 0;
 
@@ -1106,33 +1110,45 @@
         const star5s = Array.isArray(item.star5s) ? item.star5s : [];
         const gType = item.gachaType || "名将登用";
 
-        if (gType === "名将登用") {
+        if (gType === "シーズン報酬パック" || gType === "覇業報酬ガチャ") {
+          // 報酬パックは天井進捗のみ加算（低排出裏天井には反映しない）
+          hogyoCount += pulls;
+        }
+
+        // 選択中のガチャが報酬系でない場合、一致するガチャの天井・裏天井を集計
+        if (!isRewardGacha(selectedGacha) && gType === selectedGacha) {
           if (star5s.length > 0) {
             const lastOrder = star5s[star5s.length - 1].order;
             if (lastOrder && pulls > lastOrder) {
-              meishoElapsed = pulls - lastOrder;
+              targetElapsed = pulls - lastOrder;
             } else {
-              meishoElapsed = 0;
+              targetElapsed = 0;
             }
-            // 低排出（裏天井）は名将登用で出た★5のみカウント
             star5s.forEach(s => {
               if (s.rate === "低排出") highStreak = 0;
               else highStreak += 1;
             });
           } else {
-            meishoElapsed += pulls;
+            targetElapsed += pulls;
           }
-        } else if (gType === "シーズン報酬パック" || gType === "覇業報酬ガチャ") {
-          // 報酬パックは天井進捗のみ加算（低排出裏天井には反映しない）
-          hogyoCount += pulls;
         }
       });
 
-      const meishoRemain = Math.max(0, 30 - meishoElapsed);
+      const meishoRemain = Math.max(0, maxPity - targetElapsed);
       const lowRemain = Math.max(0, 5 - highStreak);
       const hogyoRemain = Math.max(0, 10 - (hogyoCount % 10));
 
-      return { meishoElapsed, meishoRemain, highStreak, lowRemain, hogyoCount, hogyoRemain };
+      return {
+        selectedGacha,
+        isReward: isRewardGacha(selectedGacha),
+        maxPity,
+        meishoElapsed: targetElapsed,
+        meishoRemain,
+        highStreak,
+        lowRemain,
+        hogyoCount,
+        hogyoRemain
+      };
     }
 
     function updateSummaryUI() {
@@ -1141,9 +1157,18 @@
       const pity = calculatePity();
 
       document.getElementById("navHistoryCount").textContent = hist.length;
-      document.getElementById("pityMeishoRemain").textContent = pity.meishoRemain;
-      document.getElementById("pityMeishoElapsed").textContent = pity.meishoElapsed;
-      document.getElementById("pityMeishoBar").style.width = `${Math.min(100, (pity.meishoElapsed / 30) * 100)}%`;
+      const shortName = pity.selectedGacha
+        .replace("シーズン名将パック", "シーズン名将")
+        .replace("天下布武パック", "天下布武")
+        .replace("1周年特別ガチャ", "1周年特別")
+        .replace("名将登用", "名将");
+      document.getElementById("pityMeishoTitle").textContent = pity.isReward ? "対象外 (報酬系)" : `${shortName} ★5天井`;
+      document.getElementById("pityMeishoBadge").textContent = pity.isReward ? "裏天井なし" : `${pity.maxPity}連仕様`;
+      document.getElementById("pityMeishoMax").textContent = pity.maxPity;
+
+      document.getElementById("pityMeishoRemain").textContent = pity.isReward ? "-" : pity.meishoRemain;
+      document.getElementById("pityMeishoElapsed").textContent = pity.isReward ? "0" : pity.meishoElapsed;
+      document.getElementById("pityMeishoBar").style.width = pity.isReward ? "0%" : `${Math.min(100, (pity.meishoElapsed / pity.maxPity) * 100)}%`;
 
       document.getElementById("pityLowCount").textContent = pity.highStreak;
       document.getElementById("pityLowRemain").textContent = pity.lowRemain;
@@ -1592,6 +1617,7 @@
           document.getElementById("formKoban").value = 398;
           document.getElementById("formTickets").value = 0;
         }
+        updateSummaryUI();
       });
 
       // プリセットボタン
