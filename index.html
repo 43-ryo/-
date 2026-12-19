@@ -1104,8 +1104,9 @@
       sorted.forEach(item => {
         const pulls = Number(item.pulls) || 0;
         const star5s = Array.isArray(item.star5s) ? item.star5s : [];
+        const gType = item.gachaType || "名将登用";
 
-        if (item.gachaType === "名将登用") {
+        if (gType === "名将登用") {
           if (star5s.length > 0) {
             const lastOrder = star5s[star5s.length - 1].order;
             if (lastOrder && pulls > lastOrder) {
@@ -1113,6 +1114,7 @@
             } else {
               meishoElapsed = 0;
             }
+            // 低排出（裏天井）は名将登用で出た★5のみカウント
             star5s.forEach(s => {
               if (s.rate === "低排出") highStreak = 0;
               else highStreak += 1;
@@ -1120,14 +1122,9 @@
           } else {
             meishoElapsed += pulls;
           }
-        } else if (item.gachaType === "シーズン報酬パック" || item.gachaType === "覇業報酬ガチャ") {
+        } else if (gType === "シーズン報酬パック" || gType === "覇業報酬ガチャ") {
+          // 報酬パックは天井進捗のみ加算（低排出裏天井には反映しない）
           hogyoCount += pulls;
-          if (star5s.length > 0) {
-            star5s.forEach(s => {
-              if (s.rate === "低排出") highStreak = 0;
-              else highStreak += 1;
-            });
-          }
         }
       });
 
