@@ -1119,7 +1119,9 @@
         if (!isRewardGacha(selectedGacha) && gType === selectedGacha) {
           if (star5s.length > 0) {
             const lastOrder = star5s[star5s.length - 1].order;
-            if (lastOrder && pulls > lastOrder) {
+            // 1回〜5連の記録で「何体目か(order)」が指定されている場合のみ端数経過を計算
+            // 6連以上まとめて登録された履歴では、order(1〜5)を全体回数から引くと異常値になるためリセット(0)とする
+            if (pulls <= 5 && lastOrder && pulls > lastOrder) {
               targetElapsed = pulls - lastOrder;
             } else {
               targetElapsed = 0;
